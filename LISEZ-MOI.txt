@@ -1,0 +1,42 @@
+MON RYTHME — VERSION 1
+
+CONTENU
+- index.html : application complète (interface et fonctions)
+- manifest.webmanifest : identité PWA
+- service-worker.js : cache réseau + mode hors connexion
+- icon-192.png / icon-512.png : icônes PWA reprises du projet V12
+- firestore.rules : règles de sécurité Firebase pour synchroniser les données de chaque compte
+
+REPRISE DU PROJET V12
+Au premier lancement, Mon Rythme cherche une sauvegarde existante dans cet ordre :
+monrythme_state_v1, mcf_state_v11, mcf_state_v7, mcf_state_v6, mcf_state_v5, mcf_state_v4, mcf_state_v3.
+Les anciennes clés ne sont ni supprimées ni écrasées. Les séances historiques et exercices personnalisés sont conservés.
+
+INSTALLATION
+1. Fais d'abord un export JSON depuis Mes progrès dans l'ancienne application, par sécurité.
+2. Décompresse cette archive.
+3. Téléverse les cinq fichiers PWA (index.html, service-worker.js, manifest.webmanifest, icon-192.png, icon-512.png) à la racine du dépôt GitHub Pages.
+4. Commit les changements et attends le déploiement.
+5. Ouvre le site publié dans Chrome Android, puis utilise ⋮ > Installer l'application / Ajouter à l'écran d'accueil.
+6. Après mise à jour, ferme les anciens onglets de l'application et rouvre le site.
+
+SAUVEGARDE LOCALE
+Toutes les modifications sont enregistrées automatiquement dans le stockage local du navigateur. Utilise Outils > Sauvegarde et restauration pour exporter ou importer un JSON. L'import remplace l'état courant : exporte d'abord une copie avant restauration.
+
+SYNCHRONISATION CLOUD (FIREBASE)
+La sauvegarde locale fonctionne immédiatement. Pour synchroniser plusieurs appareils, chaque appareil doit être connecté au même compte Firebase.
+1. Crée un projet dans Firebase Console et ajoute une application Web.
+2. Active Authentication > Sign-in method > Email/Password.
+3. Crée une base Cloud Firestore.
+4. Publie le contenu de firestore.rules dans les règles Firestore.
+5. Dans Outils > Synchronisation, renseigne API key, Auth domain, Project ID et App ID depuis les paramètres de l'application Web Firebase.
+6. Enregistre, puis crée un compte ou connecte-toi avec le même compte sur tes appareils.
+
+La configuration Firebase est stockée localement dans le navigateur. Le mot de passe n'est pas enregistré par l'application. Les données sont stockées dans users/{uid}/app/state et les règles limitent l'accès au propriétaire du compte.
+La synchronisation nécessite une connexion Internet et le chargement des modules Firebase depuis Google. Hors ligne, les changements restent enregistrés localement et seront synchronisés lorsque l'application sera reconnectée et que la session Firebase sera active.
+
+IMPORTANT
+- Le cloud n'est pas activé tant que tu n'as pas créé ton projet Firebase et renseigné sa configuration.
+- Ne partage jamais ton mot de passe Firebase.
+- Ne supprime pas les anciennes données de navigateur avant d'avoir vérifié l'import et la synchronisation.
+- Les séances enregistrées sont des instantanés historiques : modifier le programme ne doit pas réécrire les séances déjà terminées.
