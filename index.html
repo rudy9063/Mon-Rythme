@@ -50,14 +50,17 @@ window.addEventListener('error',e=>{const out=document.getElementById('status');
 function quote(){ $('quoteText').textContent='« '+QUOTES[quoteIndex][0]+' »';$('quoteSub').textContent=QUOTES[quoteIndex][1]}
 
 function dayKey(value){
-  const s=String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[—–-]/g,'-').replace(/\s+/g,' ').trim();
-  if(s.includes('lundi')||s.includes('session 1'))return 'lundi';
-  if(s.includes('mardi')||s.includes('tempo')||s.includes('fessiers'))return 'mardi';
-  if(s.includes('mercredi')||s.includes('session 2'))return 'mercredi';
-  if(s.includes('jeudi')||s.includes('intervalles'))return 'jeudi';
-  if(s.includes('vendredi')||s.includes('session 3'))return 'vendredi';
-  if(s.includes('dimanche')||s.includes('zone 2'))return 'dimanche';
-  if(s.includes('samedi')||s.includes('repos')||s.includes('recuperation'))return 'repos';
+  let s = String(value || '').toLowerCase();
+  s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  if (s.includes('lundi') || s.includes('session 1')) return 'lundi';
+  if (s.includes('mardi') || s.includes('tempo') || s.includes('fessiers')) return 'mardi';
+  if (s.includes('mercredi') || s.includes('session 2')) return 'mercredi';
+  if (s.includes('jeudi') || s.includes('intervalles')) return 'jeudi';
+  if (s.includes('vendredi') || s.includes('session 3')) return 'vendredi';
+  if (s.includes('dimanche') || s.includes('zone 2')) return 'dimanche';
+  if (s.includes('samedi') || s.includes('repos') || s.includes('recuperation')) return 'repos';
   return s;
 }
 
@@ -127,7 +130,6 @@ $('saveSession').onclick = () => {
     $('status').textContent = 'Aucun exercice à enregistrer.';
     return;
   }
-  // Read values directly from the inputs on screen (more reliable on mobile)
   const logs = list.map(e => {
     const setsInput = document.querySelector(`input[data-id="${e.id}"][data-field="sets"]`);
     const repsInput = document.querySelector(`input[data-id="${e.id}"][data-field="reps"]`);
@@ -178,7 +180,7 @@ async function init(){const c=getConfig();if(!valid(c))throw new Error('Renseign
 $('saveFirebaseConfig').onclick=()=>{const c=getConfig();if(!valid(c)){status('Complète les quatre champs Firebase avant d’enregistrer.');return;}localStorage.setItem(CONFIG_KEY,JSON.stringify(c));fb=null;auth=null;db=null;status('Configuration enregistrée sur cet appareil. Connecte-toi pour synchroniser.');};
 async function connect(create){try{await init();const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||!password){status('Saisis ton e-mail et ton mot de passe.');return;}await (create?modules.createUserWithEmailAndPassword(auth,email,password):modules.signInWithEmailAndPassword(auth,email,password));status('Connexion réussie. Vérification des données cloud…');}catch(e){status('Connexion impossible : '+(e.code||e.message));}}
 $('cloudSignIn').onclick=()=>connect(false);$('cloudSignUp').onclick=()=>connect(true);$('cloudSignOut').onclick=async()=>{try{if(unsub){unsub();unsub=null;}if(auth)await modules.signOut(auth);status('Déconnecté. Les données locales restent disponibles.');}catch(e){status('Déconnexion impossible : '+e.message);}};
-function schedule(state){if(!auth||!auth.currentUser||!db||!modules)return;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const ref=modules.doc(db,'users',auth.currentUser.uid,'app','state');await modules.setDoc(ref,{state,updatedAt:Number(state._updatedAt)||Date.now()});status('Enregistré localement et synchronisé dans le cloud.');}catch(e){status('Sauvegarde locale effectuée; cloud en attente : '+e.message);}},650);}
+function schedule(state){if(!auth||!auth.currentUser||!db||!modules)return;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const ref=modules.doc(db,'users',auth.currentUser.uid,'app','state');await modules.setDoc(ref,{state,updatedAt:Number(state._updatedAt)||Date.now()});status('Enregistré localement et synchronisé dans le cloud.';}catch(e){status('Sauvegarde locale effectuée; cloud en attente : '+e.message);}},650);}
 window.MonRythmeCloud={schedule};window.addEventListener('online',()=>{if(auth&&auth.currentUser)schedule(window.MonRythmeGetState());});window.MonRythmeGetState=()=>{try{return JSON.parse(localStorage.getItem('monrythme_state_v1')||'{}')}catch(e){return {}}};loadConfig();if(valid(getConfig()))init().then(()=>status('Configuration chargée. Vérification de la session cloud…')).catch(e=>status('Cloud non disponible : '+e.message));
 </script>
 </body></html>
