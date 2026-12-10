@@ -6,7 +6,17 @@
 </style></head><body><header><div class="wrap"><div class="eyebrow">Ton espace d'entraînement</div><h1>Mon Rythme 🌿</h1><p>Un jour à la fois. Une série à la fois. Chaque effort compte.</p></div></header><main>
 <nav class="wide"><button class="active" data-tab="workout">Ma séance</button><button data-tab="plan">Planning</button><button data-tab="add">Mes exercices</button><button data-tab="progress">Mes progrès</button><button data-tab="tools">Outils</button></nav>
 <section class="panel" id="motivation"><div class="row"><h2>💬 Pensée du jour</h2><button class="ghost" id="nextQuote">Autre pensée ↻</button></div><div class="quote"><small>Ton rappel</small><blockquote id="quoteText"></blockquote><small id="quoteSub"></small></div><label class="row" style="justify-content:flex-start;margin-top:12px"><input type="checkbox" id="motivationCheck"> J’ai lu ma pensée du jour</label></section>
-<section class="panel" id="workoutPanel"><div class="row"><h2>🏋️ Ma séance</h2><span class="pill">Poids en lb</span></div><div class="grid"><div class="field"><label for="sessionDate">Date</label><input id="sessionDate" type="date"></div><div class="field"><label for="sessionDay">Séance</label><select id="sessionDay"><option>Lundi — Session 1</option><option>Mardi — Course + fessiers/core</option><option>Mercredi — Session 2</option><option>Jeudi — Intervalles + core</option><option>Vendredi — Session 3</option><option>Dimanche — Course lente Zone 2</option><option>Repos / récupération</option></select></div></div><div class="row"><h3>Checklist des exercices</h3><span class="muted" id="count"></span></div><div id="sessionExercises"></div><div class="progress"><span id="bar"></span></div><div class="row"><span class="muted" id="doneText"></span><button class="primary" id="saveSession">Enregistrer la séance</button></div><p class="status" id="status" aria-live="polite"></p><p class="muted" id="saveIndicator" aria-live="polite">Enregistré sur cet appareil</p></section>
+<section class="panel" id="workoutPanel"><div class="row"><h2>🏋️ Ma séance</h2><span class="pill">Poids en lb</span></div><div class="grid"><div class="field"><label for="sessionDate">Date</label><input id="sessionDate" type="date"></div><div class="field"><label for="sessionDay">Séance</label>
+<select id="sessionDay">
+  <option value="lundi">Lundi — Session 1</option>
+  <option value="mardi">Mardi — Course + fessiers/core</option>
+  <option value="mercredi">Mercredi — Session 2</option>
+  <option value="jeudi">Jeudi — Intervalles + core</option>
+  <option value="vendredi">Vendredi — Session 3</option>
+  <option value="dimanche">Dimanche — Course lente Zone 2</option>
+  <option value="repos">Repos / récupération</option>
+</select>
+</div></div><div class="row"><h3>Checklist des exercices</h3><span class="muted" id="count"></span></div><div id="sessionExercises"></div><div class="progress"><span id="bar"></span></div><div class="row"><span class="muted" id="doneText"></span><button class="primary" id="saveSession">Enregistrer la séance</button></div><p class="status" id="status" aria-live="polite"></p><p class="muted" id="saveIndicator" aria-live="polite">Enregistré sur cet appareil</p></section>
 <section class="panel hidden" id="planPanel"><h2>📅 Planning hebdomadaire</h2><p class="muted">Programme hebdomadaire : lundi Session 1, mardi course tempo + petit bloc fessiers/core, mercredi Session 2, jeudi intervalles + core, vendredi Session 3, dimanche course lente Zone 2. Les exercices et prescriptions des Sessions 1, 2 et 3 proviennent de ton fichier Excel.</p><div id="weekPlan"></div>
 <div class="exercise"><h3>🏃 Cardio du jeudi</h3><div class="grid"><div class="field"><label for="thuCardioType">Activité</label><select id="thuCardioType"><option>Intervalles de course</option><option>Tapis de course</option><option>Vélo</option><option>Elliptique</option><option>Rameur</option><option>Autre</option></select></div><div class="field"><label for="thuCardioDuration">Durée (minutes)</label><input id="thuCardioDuration" type="number" min="1" max="240" value="20"></div></div><button class="secondary" id="saveThuCardio">Enregistrer le cardio du jeudi</button><p class="status" id="thuCardioStatus" aria-live="polite"></p></div>
 <div class="exercise"><h3>🚴 Cardio du dimanche — uniquement</h3><div class="grid"><div class="field"><label for="sunCardioType">Activité</label><select id="sunCardioType"><option>Course lente Zone 2</option><option>Marche</option><option>Marche inclinée</option><option>Tapis de course</option><option>Vélo</option><option>Elliptique</option><option>Rameur</option><option>Autre</option></select></div><div class="field"><label for="sunCardioDuration">Durée (minutes)</label><input id="sunCardioDuration" type="number" min="1" max="240" value="30"></div></div><button class="secondary" id="saveSunCardio">Enregistrer le cardio du dimanche</button><p class="status" id="sunCardioStatus" aria-live="polite"></p></div>
@@ -50,10 +60,12 @@ window.addEventListener('error',e=>{const out=document.getElementById('status');
 function quote(){ $('quoteText').textContent='« '+QUOTES[quoteIndex][0]+' »';$('quoteSub').textContent=QUOTES[quoteIndex][1]}
 
 function dayKey(value){
-  let s = String(value || '').toLowerCase();
-  s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const simple = String(value || '').toLowerCase().trim();
+  if (['lundi','mardi','mercredi','jeudi','vendredi','dimanche','repos'].includes(simple)) {
+    return simple;
+  }
+  let s = simple.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-
   if (s.includes('lundi') || s.includes('session 1')) return 'lundi';
   if (s.includes('mardi') || s.includes('tempo') || s.includes('fessiers')) return 'mardi';
   if (s.includes('mercredi') || s.includes('session 2')) return 'mercredi';
@@ -114,15 +126,15 @@ $('nextQuote').onclick=()=>{quoteIndex=(quoteIndex+1)%QUOTES.length;quote()};
 
 $('sessionDay').onchange = $('sessionDay').oninput = function(){
   renderSession();
-  $('status').textContent = 'Séance affichée : ' + this.value;
+  $('status').textContent = 'Séance affichée : ' + this.options[this.selectedIndex].text;
 };
 
 $('sessionDate').value=today();
-$('sessionDate').onchange=()=>{const v=$('sessionDate').value;if(!v)return;const d=new Date(v+'T12:00:00').getDay();const days=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];const map={'Lundi':'Lundi — Session 1','Mardi':'Mardi — Course + fessiers/core','Mercredi':'Mercredi — Session 2','Jeudi':'Jeudi — Intervalles + core','Vendredi':'Vendredi — Session 3','Samedi':'Repos / récupération','Dimanche':'Dimanche — Course lente Zone 2'};$('sessionDay').value=map[days[d]];renderSession();$('status').textContent='Date mise à jour : '+v+' — '+$('sessionDay').value};
+$('sessionDate').onchange=()=>{const v=$('sessionDate').value;if(!v)return;const d=new Date(v+'T12:00:00').getDay();const days=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];const map={'Lundi':'lundi','Mardi':'mardi','Mercredi':'mercredi','Jeudi':'jeudi','Vendredi':'vendredi','Samedi':'repos','Dimanche':'dimanche'};$('sessionDay').value=map[days[d]];renderSession();$('status').textContent='Date mise à jour : '+v};
 quote();renderAll();
 
 $('savePlan').onclick=()=>{const day=$('planDay').value;state.plans[day]=$('planName').value;persist();renderPlan();$('planStatus').textContent='✓ Planning enregistré pour '+day+' : '+state.plans[day]+'.';};
-$('exerciseForm').onsubmit=e=>{e.preventDefault();const x={id:editingId||'custom-'+Date.now(),name:$('exName').value.trim(),day:$('exDay').value,category:$('exCategory').value,sets:$('exSets').value||'3',reps:$('exReps').value||'10',weight:parseFloat($('exWeight').value)||0,rest:$('exRest').value,url:$('exUrl').value.trim(),custom:editingId?(state.exercises.find(q=>q.id===editingId)?.custom||false):true};if(editingId){const i=state.exercises.findIndex(q=>q.id===editingId);if(i>=0)state.exercises[i]=x;else state.exercises.push(x)}else state.exercises.push(x);editingId=null;persist();e.target.reset();$('exSets').value='3';$('exReps').value='10';$('exWeight').value='0';$('exerciseForm').querySelector('button[type=submit]').textContent='Ajouter l’exercice';switchTab('workout');$('sessionDay').value=x.day;renderAll();$('status').textContent='✓ '+(x.name)+' est enregistré et visible dans la séance destination.'};
+$('exerciseForm').onsubmit=e=>{e.preventDefault();const x={id:editingId||'custom-'+Date.now(),name:$('exName').value.trim(),day:$('exDay').value,category:$('exCategory').value,sets:$('exSets').value||'3',reps:$('exReps').value||'10',weight:parseFloat($('exWeight').value)||0,rest:$('exRest').value,url:$('exUrl').value.trim(),custom:editingId?(state.exercises.find(q=>q.id===editingId)?.custom||false):true};if(editingId){const i=state.exercises.findIndex(q=>q.id===editingId);if(i>=0)state.exercises[i]=x;else state.exercises.push(x)}else state.exercises.push(x);editingId=null;persist();e.target.reset();$('exSets').value='3';$('exReps').value='10';$('exWeight').value='0';$('exerciseForm').querySelector('button[type=submit]').textContent='Ajouter l’exercice';switchTab('workout');$('sessionDay').value=dayKey(x.day);renderAll();$('status').textContent='✓ '+(x.name)+' est enregistré et visible dans la séance destination.'};
 
 $('saveSession').onclick = () => {
   const list = items();
@@ -147,7 +159,7 @@ $('saveSession').onclick = () => {
   });
   state.sessions.push({
     date: $('sessionDate').value || today(),
-    day: $('sessionDay').value,
+    day: $('sessionDay').options[$('sessionDay').selectedIndex].text,
     items: logs
   });
   persist();
@@ -180,7 +192,7 @@ async function init(){const c=getConfig();if(!valid(c))throw new Error('Renseign
 $('saveFirebaseConfig').onclick=()=>{const c=getConfig();if(!valid(c)){status('Complète les quatre champs Firebase avant d’enregistrer.');return;}localStorage.setItem(CONFIG_KEY,JSON.stringify(c));fb=null;auth=null;db=null;status('Configuration enregistrée sur cet appareil. Connecte-toi pour synchroniser.');};
 async function connect(create){try{await init();const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||!password){status('Saisis ton e-mail et ton mot de passe.');return;}await (create?modules.createUserWithEmailAndPassword(auth,email,password):modules.signInWithEmailAndPassword(auth,email,password));status('Connexion réussie. Vérification des données cloud…');}catch(e){status('Connexion impossible : '+(e.code||e.message));}}
 $('cloudSignIn').onclick=()=>connect(false);$('cloudSignUp').onclick=()=>connect(true);$('cloudSignOut').onclick=async()=>{try{if(unsub){unsub();unsub=null;}if(auth)await modules.signOut(auth);status('Déconnecté. Les données locales restent disponibles.');}catch(e){status('Déconnexion impossible : '+e.message);}};
-function schedule(state){if(!auth||!auth.currentUser||!db||!modules)return;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const ref=modules.doc(db,'users',auth.currentUser.uid,'app','state');await modules.setDoc(ref,{state,updatedAt:Number(state._updatedAt)||Date.now()});status('Enregistré localement et synchronisé dans le cloud.';}catch(e){status('Sauvegarde locale effectuée; cloud en attente : '+e.message);}},650);}
+function schedule(state){if(!auth||!auth.currentUser||!db||!modules)return;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const ref=modules.doc(db,'users',auth.currentUser.uid,'app','state');await modules.setDoc(ref,{state,updatedAt:Number(state._updatedAt)||Date.now()});status('Enregistré localement et synchronisé dans le cloud.');}catch(e){status('Sauvegarde locale effectuée; cloud en attente : '+e.message);}},650);}
 window.MonRythmeCloud={schedule};window.addEventListener('online',()=>{if(auth&&auth.currentUser)schedule(window.MonRythmeGetState());});window.MonRythmeGetState=()=>{try{return JSON.parse(localStorage.getItem('monrythme_state_v1')||'{}')}catch(e){return {}}};loadConfig();if(valid(getConfig()))init().then(()=>status('Configuration chargée. Vérification de la session cloud…')).catch(e=>status('Cloud non disponible : '+e.message));
 </script>
 </body></html>
